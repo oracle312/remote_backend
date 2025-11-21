@@ -8,10 +8,10 @@ header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 
 // 데이터베이스 연결
-$db_host = 'dio-system.com';
-$db_user = 'diosystem';
-$db_pass = 'dio0660^^';
-$db_name = 'diosystem';
+$db_host = '';
+$db_user = '';
+$db_pass = '';
+$db_name = '';
 
 $conn = new mysqli($db_host, $db_user, $db_pass, $db_name);
 $conn->set_charset("utf8");
