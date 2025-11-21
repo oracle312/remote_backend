@@ -1,0 +1,28 @@
+========================================
+  DIO-SYSTEM Remote Control
+  WebSocket Server
+========================================
+
+Starting WebSocket server...
+Server will run on port 8080
+
+Press Ctrl+C to stop the server
+========================================
+
+WebSocket 서버가 포트 8080에서 시작되었습니다.
+remote.dio-system.com:8080 으로 접속 가능합니다.
+새 연결: 691d7ff7a43df
+메시지 수신 [691d7ff7a43df]: register_agent
+상담원 등록: 김상담 - 인증번호: 437217
+새 연결: 691d80c026d79
+메시지 수신 [691d80c026d79]: register_client
+알 수 없는 메시지 타입: register_client
+연결 종료: 691d80c026d79
+연결 종료: 691d7ff7a43df
+새 연결: 691e59b9015f5
+메시지 수신 [691e59b9015f5]: register_agent
+에러 발생: MySQL server has gone away
+연결 종료: 691e59b9015f5
+PHP Warning:  Undefined array key "session_id" in C:\xampp\htdocs\remote\websocket\websocket_server.php on line 451
+
+Warning: Undefined array key "session_id" in C:\xampp\htdocs\remote\websocket\websocket_server.php on line 451

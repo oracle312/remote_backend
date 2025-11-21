@@ -1,0 +1,22 @@
+{
+    "name": "dio-system/remote-control",
+    "description": "DIO-SYSTEM Remote Control Server",
+    "type": "project",
+    "require": {
+        "php": ">=7.4",
+        "cboden/ratchet": "^0.4.4",
+        "react/socket": "^1.12",
+        "react/http": "^1.8",
+        "ext-mysqli": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "DioSystem\\RemoteControl\\": "src/"
+        }
+    },
+    "scripts": {
+        "start-websocket": "php websocket_server.php",
+        "install-db": "php install/create_tables.php"
+    }
+}

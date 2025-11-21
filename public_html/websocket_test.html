@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket 테스트</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .status {
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 18px;
+        }
+        
+        .status.disconnected {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .status.connecting {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        
+        .status.connected {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn-connect {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .btn-disconnect {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-send {
+            background: #2196f3;
+            color: white;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .log-container {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .log-item {
+            color: #d4d4d4;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 10px;
+            padding: 8px;
+            border-left: 3px solid #666;
+            background: rgba(255,255,255,0.05);
+        }
+        
+        .log-item.info {
+            border-left-color: #2196f3;
+        }
+        
+        .log-item.success {
+            border-left-color: #4caf50;
+        }
+        
+        .log-item.error {
+            border-left-color: #f44336;
+        }
+        
+        .log-time {
+            color: #888;
+            margin-right: 10px;
+        }
+        
+        .message-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        
+        .info-box h3 {
+            color: #1565c0;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .info-box p {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔌 WebSocket 서버 테스트</h1>
+        
+        <div class="info-box">
+            <h3>📡 서버 정보</h3>
+            <p><strong>URL:</strong> <code id="wsUrl">ws://localhost:8080</code></p>
+            <p><strong>상태:</strong> 아래 "연결" 버튼을 클릭하여 테스트하세요.</p>
+        </div>
+        
+        <div id="status" class="status disconnected">
+            ⚫ 연결되지 않음
+        </div>
+        
+        <div class="controls">
+            <button id="btnConnect" class="btn-connect">🔗 연결</button>
+            <button id="btnDisconnect" class="btn-disconnect" disabled>🔌 연결 해제</button>
+        </div>
+        
+        <div class="message-input">
+            <input type="text" id="messageInput" placeholder="테스트 메시지 입력..." disabled>
+            <button id="btnSend" class="btn-send" disabled>📤 전송</button>
+        </div>
+        
+        <div class="log-container" id="logContainer">
+            <div class="log-item info">
+                <span class="log-time">[시작]</span>
+                <span>WebSocket 테스트 페이지가 로드되었습니다.</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let ws = null;
+        
+        const btnConnect = document.getElementById('btnConnect');
+        const btnDisconnect = document.getElementById('btnDisconnect');
+        const btnSend = document.getElementById('btnSend');
+        const messageInput = document.getElementById('messageInput');
+        const status = document.getElementById('status');
+        const logContainer = document.getElementById('logContainer');
+        
+        // 로그 추가 함수
+        function addLog(message, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const logItem = document.createElement('div');
+            logItem.className = `log-item ${type}`;
+            logItem.innerHTML = `<span class="log-time">[${time}]</span><span>${message}</span>`;
+            logContainer.appendChild(logItem);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        // 상태 업데이트 함수
+        function updateStatus(state, text) {
+            status.className = `status ${state}`;
+            status.textContent = text;
+        }
+        
+        // 연결 버튼
+        btnConnect.addEventListener('click', function() {
+            addLog('WebSocket 서버에 연결 시도 중...', 'info');
+            updateStatus('connecting', '🟡 연결 중...');
+            
+            try {
+                ws = new WebSocket('ws://localhost:8080');
+                
+                ws.onopen = function(event) {
+                    addLog('✅ WebSocket 서버에 연결되었습니다!', 'success');
+                    updateStatus('connected', '🟢 연결됨');
+                    
+                    btnConnect.disabled = true;
+                    btnDisconnect.disabled = false;
+                    btnSend.disabled = false;
+                    messageInput.disabled = false;
+                };
+                
+                ws.onmessage = function(event) {
+                    addLog('📨 서버로부터 메시지 수신: ' + event.data, 'info');
+                };
+                
+                ws.onerror = function(event) {
+                    addLog('❌ 오류 발생: ' + (event.message || '알 수 없는 오류'), 'error');
+                    console.error('WebSocket Error:', event);
+                };
+                
+                ws.onclose = function(event) {
+                    addLog('🔴 연결이 종료되었습니다. (코드: ' + event.code + ')', 'error');
+                    updateStatus('disconnected', '⚫ 연결되지 않음');
+                    
+                    btnConnect.disabled = false;
+                    btnDisconnect.disabled = true;
+                    btnSend.disabled = true;
+                    messageInput.disabled = true;
+                    
+                    ws = null;
+                };
+                
+            } catch (error) {
+                addLog('❌ 연결 실패: ' + error.message, 'error');
+                updateStatus('disconnected', '⚫ 연결 실패');
+                console.error('Connection Error:', error);
+            }
+        });
+        
+        // 연결 해제 버튼
+        btnDisconnect.addEventListener('click', function() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                addLog('연결 종료 요청...', 'info');
+                ws.close();
+            }
+        });
+        
+        // 메시지 전송 버튼
+        btnSend.addEventListener('click', function() {
+            const message = messageInput.value.trim();
+            if (message && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(message);
+                addLog('📤 메시지 전송: ' + message, 'success');
+                messageInput.value = '';
+            }
+        });
+        
+        // 엔터키로 전송
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                btnSend.click();
+            }
+        });
+        
+        // 페이지 로드 시 자동 연결 테스트 (선택사항)
+        // setTimeout(() => btnConnect.click(), 500);
+    </script>
+</body>
+</html>
